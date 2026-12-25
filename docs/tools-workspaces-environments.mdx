@@ -15,12 +15,14 @@ identifiers. Start here, then feed the IDs into the
 
 List all FME workspaces in the account.
 
-| Argument | Type   | Default | Description                 |
-| -------- | ------ | ------- | --------------------------- |
-| `limit`  | number | `20`    | Number of results to return |
-| `offset` | number | `0`     | Pagination offset           |
+| Argument | Type   | Default | Description                          |
+| -------- | ------ | ------- | ------------------------------------ |
+| `limit`  | number | `20`    | Number of results to return (max 50) |
+| `offset` | number | `0`     | Pagination offset                    |
 
-The returned objects contain the `id` you pass as `workspace_id` everywhere else.
+The returned objects contain the `id` you pass as `workspace_id` everywhere else, and
+`requiresTitleAndComments`, which says whether changes to a definition need a `title`
+and a `comment`.
 
 ## 🌍 Environments
 

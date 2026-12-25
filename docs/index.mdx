@@ -28,8 +28,9 @@ explicit `confirm: true` guard.
   operations to specific environments (staging, production, etc.).
 - **Safety guards** — every destructive operation (`kill`, `delete`, `archive`,
   `disable`) requires `confirm: true`, so there are no accidental kills.
-- **Modern stack** — TypeScript 5+, ESM, native Fetch, Zod schemas, stdio
-  transport.
+- **Classic segments** — create them, switch them on per environment, and add or
+  remove member keys.
+- **Modern stack** — TypeScript, ESM, Zod schemas, stdio transport.
 
 ## 📦 Install
 
@@ -64,13 +65,16 @@ Restart the client after editing its config.
 
 ## 🔐 Authentication
 
-The server needs a single environment variable:
+The server needs one environment variable. The rest are optional:
 
-| Variable                  | Required | Description              |
-| ------------------------- | -------- | ------------------------ |
-| `MCP_HARNESS_FME_API_KEY` | Yes      | Your Harness FME API key |
+| Variable                     | Required    | Description                                                                                                                       |
+| ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `MCP_HARNESS_FME_API_KEY`    | Yes         | Your Harness FME API key                                                                                                          |
+| `HARNESS_FME_API_KEY`        | Alternative | Read first when set, so one exported key also serves [`@kud/harness-fme-cli`](https://www.npmjs.com/package/@kud/harness-fme-cli) |
+| `MCP_HARNESS_FME_ACCOUNT_ID` | No          | Only for [`get_flag_url`](/projects/mcp-harness-fme/docs/tools-flags)                                                             |
+| `MCP_HARNESS_FME_ORG_GUID`   | No          | Only for [`get_flag_url`](/projects/mcp-harness-fme/docs/tools-flags)                                                             |
 
-The server exits immediately at startup if the key is missing — no silent
+The server exits immediately at startup if neither key is set — no silent
 failures.
 
 ### Getting an API key
@@ -100,22 +104,28 @@ Calling one without it returns an error instead of performing the action:
 | `delete_flag_definition`                | `confirm: true` |
 | `delete_rule_based_segment`             | `confirm: true` |
 | `disable_rule_based_segment_definition` | `confirm: true` |
+| `delete_segment`                        | `confirm: true` |
+| `disable_segment_in_environment`        | `confirm: true` |
+| `remove_segment_keys`                   | `confirm: true` |
+| `add_segment_keys` with `replace: true` | `confirm: true` |
 
-This makes it safe to let an AI assistant explore your flags — it cannot kill or
-delete anything without you (or the model) deliberately passing the confirmation.
+So an assistant can explore your flags without killing or deleting anything unless
+you (or the model) deliberately pass the confirmation. One write has no guard:
+`update_flag_definition` replaces a flag's whole definition as soon as it is called.
 
 ## 🧰 Tools at a glance
 
-The server registers **28 tools** across four areas:
+The server registers **40 tools** across three areas:
 
-- [Feature flags](/projects/mcp-harness-fme/docs/tools-flags) — 14 tools plus 3
-  rollout-status / traffic-type helpers.
-- [Segments](/projects/mcp-harness-fme/docs/tools-segments) — 9 rule-based segment
-  tools plus the classic `list_segments`.
+- [Feature flags](/projects/mcp-harness-fme/docs/tools-flags) — 19 tools for
+  flags, their definitions, links and rollout statuses.
+- [Segments](/projects/mcp-harness-fme/docs/tools-segments) — 9 tools for
+  rule-based segments and 9 for classic ones.
 - [Workspaces & environments](/projects/mcp-harness-fme/docs/tools-workspaces-environments)
-  — the discovery tools you use to find IDs.
-- [Troubleshooting](/projects/mcp-harness-fme/docs/troubleshooting) — when the
-  server or a request misbehaves.
+  — the 3 discovery tools you use to find IDs.
+
+When the server or a request misbehaves, see
+[Troubleshooting](/projects/mcp-harness-fme/docs/troubleshooting).
 
 ## 💬 Example conversation
 
