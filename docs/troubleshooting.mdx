@@ -34,10 +34,10 @@ on writes.
 
 ## 🛡️ A destructive tool returned "set confirm=true"
 
-That is the safety guard working as intended. `kill_feature_flag`,
-`delete_feature_flag`, `archive_feature_flag`, `delete_flag_definition`,
-`delete_rule_based_segment`, and `disable_rule_based_segment_definition` all
-require `confirm: true`. Re-issue the call with the confirmation argument.
+That is the safety guard working as intended: every kill, delete, archive, disable
+and key removal needs `confirm: true`
+([the full list](/projects/mcp-harness-fme/docs)). Re-issue the call with the
+confirmation argument.
 
 ## 🚧 Archive fails with 409
 
@@ -65,5 +65,5 @@ npm run typecheck
 npm run dev
 ```
 
-`npm run inspect:dev` opens the MCP inspector at `http://localhost:5173` so you can
+`npm run inspect:dev` opens the MCP inspector at `http://localhost:6274` so you can
 exercise every tool interactively.

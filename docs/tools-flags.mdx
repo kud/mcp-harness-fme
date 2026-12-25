@@ -1,6 +1,6 @@
 ---
 title: 🚩 Feature flag tools
-description: List, inspect, create, update, kill, restore, archive, and delete feature flags and their per-environment definitions.
+description: List, inspect, create, update, kill, restore, archive, and delete feature flags and their per-environment definitions, and link to them in the web UI.
 ---
 
 Feature flags (called _splits_ in the underlying API) are the core of FME. A flag
@@ -124,14 +124,16 @@ environment**. The flag can exist without a definition in a given environment.
 
 ### `list_flag_definitions`
 
-List all flag definitions (targeting rules) in a specific environment.
+List all flag definitions (targeting rules) in a specific environment. Full
+definitions are large: pass `summary: true` when you only need to find a flag.
 
-| Argument         | Type   | Default | Description                          |
-| ---------------- | ------ | ------- | ------------------------------------ |
-| `workspace_id`   | string | —       | The workspace ID or name             |
-| `environment_id` | string | —       | The environment ID or name           |
-| `limit`          | number | `20`    | Number of results to return (max 50) |
-| `offset`         | number | `0`     | Pagination offset                    |
+| Argument         | Type    | Default | Description                          |
+| ---------------- | ------- | ------- | ------------------------------------ |
+| `workspace_id`   | string  | —       | The workspace ID or name             |
+| `environment_id` | string  | —       | The environment ID or name           |
+| `limit`          | number  | `20`    | Number of results to return (max 50) |
+| `offset`         | number  | `0`     | Pagination offset                    |
+| `summary`        | boolean | `false` | Return only each flag's name and ID  |
 
 ### `get_flag_definition`
 
@@ -191,17 +193,40 @@ targeting rules.
 | `environment_id` | string | The environment ID or name                                                     |
 | `flag_name`      | string | The feature flag name                                                          |
 | `definition`     | string | Full definition as a JSON string — must include `treatments` and `defaultRule` |
+| `title`          | string | Change title, needed when the workspace has `requiresTitleAndComments: true`   |
+| `comment`        | string | Change comment, needed in the same workspaces                                  |
 
 ### `update_flag_definition`
 
 Fully replace a flag definition (treatments, targeting rules) in an environment.
 
-| Argument         | Type   | Description                                                              |
-| ---------------- | ------ | ------------------------------------------------------------------------ |
-| `workspace_id`   | string | The workspace ID or name                                                 |
-| `environment_id` | string | The environment ID or name                                               |
-| `flag_name`      | string | The feature flag name                                                    |
-| `definition`     | string | Complete updated definition as a JSON string — replaces the existing one |
+| Argument         | Type   | Description                                                                  |
+| ---------------- | ------ | ---------------------------------------------------------------------------- |
+| `workspace_id`   | string | The workspace ID or name                                                     |
+| `environment_id` | string | The environment ID or name                                                   |
+| `flag_name`      | string | The feature flag name                                                        |
+| `definition`     | string | Complete updated definition as a JSON string — replaces the existing one     |
+| `title`          | string | Change title, needed when the workspace has `requiresTitleAndComments: true` |
+| `comment`        | string | Change comment, needed in the same workspaces                                |
+
+This is a full replace: a field you leave out is gone, and there is no `confirm`
+guard. To add a segment to a treatment, use `add_segment_to_treatment` instead.
+
+### `add_segment_to_treatment`
+
+Add a segment to one treatment of a flag. It reads the definition, adds the
+segment and writes the result back, so the rest of the targeting stays put. If the
+segment is already there, it does nothing.
+
+| Argument         | Type   | Description                                                                  |
+| ---------------- | ------ | ---------------------------------------------------------------------------- |
+| `workspace_id`   | string | The workspace ID or name                                                     |
+| `environment_id` | string | The environment ID or name                                                   |
+| `flag_name`      | string | The feature flag name                                                        |
+| `treatment`      | string | The treatment to add the segment to (e.g. `on`)                              |
+| `segment`        | string | The segment name to add                                                      |
+| `title`          | string | Change title, needed when the workspace has `requiresTitleAndComments: true` |
+| `comment`        | string | Change comment, needed in the same workspaces                                |
 
 ### `delete_flag_definition`
 
@@ -214,6 +239,37 @@ its targeting rules in that environment.
 | `environment_id` | string  | —       | The environment ID or name |
 | `flag_name`      | string  | —       | The feature flag name      |
 | `confirm`        | boolean | `false` | Must be `true` to execute  |
+
+## 🔗 Links to the web UI
+
+### `get_flag_url`
+
+Build a deep link to a flag's definition in the Harness FME web UI.
+
+| Argument      | Type   | Description                              |
+| ------------- | ------ | ---------------------------------------- |
+| `workspace`   | string | The workspace name or ID                 |
+| `flag`        | string | The feature flag name or GUID            |
+| `environment` | string | The environment name or ID (e.g. `Prod`) |
+
+This is the only tool that needs `MCP_HARNESS_FME_ACCOUNT_ID` and
+`MCP_HARNESS_FME_ORG_GUID`. Without them it tells you what to set, and every other
+tool works normally.
+
+The account ID and org GUID are Harness _platform_ identifiers that the API does not expose, so `get_flag_url` reads them from env. Grab them once from any flag's URL in the Harness FME web UI:
+
+```
+https://app.harness.io/ng/account/<ACCOUNT_ID>/all/fme/orgs/<ORG_SLUG>/projects/<PROJECT>/org/<ORG_GUID>/ws/<WORKSPACE_ID>/splits/<FLAG_ID>/env/<ENV_ID>/definition
+```
+
+| URL segment                      | Where it goes                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `/account/<ACCOUNT_ID>`          | → `MCP_HARNESS_FME_ACCOUNT_ID` env var                                                      |
+| `/org/<ORG_GUID>` (**singular**) | → `MCP_HARNESS_FME_ORG_GUID` env var                                                        |
+| `/orgs/<ORG_SLUG>` (**plural**)  | Resolved by `get_flag_url` from the workspace — not an env var                              |
+| `/ws/…` · `/splits/…` · `/env/…` | Resolved by `get_flag_url` from the workspace / flag / environment you pass (by name or id) |
+
+> ⚠ The URL has **two** org-ish segments: `/orgs/` (plural) is the human **slug**; `/org/` (singular) is the **GUID** you want for `MCP_HARNESS_FME_ORG_GUID`. Grab the singular one.
 
 ## 📊 Rollout statuses
 
